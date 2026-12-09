@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수식신호등</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* VOICE: 교실 화면에 띄워 놓고 다 같이 푸는 게임. 담백하고 큼직하게.
+   IDEA: 신호등 함체 — 검은 상자 안에 칸마다 램프가 켜진다.
+   PICTURE: 게임판 자체가 그림. 칸이 초록·노랑·빨강 램프로 켜진다.
+   COLOUR and TYPE: 흰 바탕, 짙은 함체, 신호등 세 색. Do Hyeon 제목·숫자 + Noto Sans KR 본문.
+   LAYOUT: 위에 제목, 가운데 함체(게임판), 아래 키패드. 한 열. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181b,#eef0f2);--sub:light-dark(#5b6168,#a3a9b0);--box:#1d2125;--box2:#2a2f35;--lamp:#353b42;--g:#1fa45a;--y:#f1b80c;--r:#e2402f;--line:light-dark(#dfe2e6,#2b3036)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cell,.key,.lv b{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.sig{display:flex;gap:5px;background:var(--box);padding:7px 9px;border-radius:12px}
+.sig i{width:16px;height:16px;border-radius:50%;display:block}
+h1{font-size:40px;line-height:1.05;margin:0}
+header p{margin:0;color:var(--sub);font-size:14px}
+.hd-r{margin-inline-start:auto;text-align:end;font-size:14px;color:var(--sub)}
+.hd-r b{display:block;font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:26px;color:var(--ink);line-height:1}
+</style>
+<div class="wrap">
+<header>
+  <div class="sig" aria-hidden="true"><i style="background:var(--r)"></i><i style="background:var(--y)"></i><i style="background:var(--g)"></i></div>
+  <div><h1>수식신호등</h1><p id="sub">칸 수를 고르고 시작해요</p></div>
+  <div class="hd-r" id="clock" hidden>걸린 시간<b id="time">00:00</b></div>
+</header>
+
+<style>
+.house{background:var(--box);color:#eef0f2;border-radius:26px;padding:clamp(16px,3vw,28px);box-shadow:0 14px 30px -18px #000c,inset 0 1px 0 #ffffff14}
+.house h2{font-size:26px;margin:0 0 4px}
+.house .note{color:#a9b0b7;font-size:15px;margin:0 0 18px}
+.lvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.lv{background:var(--box2);color:#eef0f2;border-radius:18px;padding:16px 12px;text-align:center;border:2px solid transparent;min-height:44px}
+.lv b{display:block;font-size:34px;line-height:1.1}
+.lv span{font-size:14px;color:#a9b0b7}
+.lv .dots{display:flex;justify-content:center;gap:3px;margin:8px 0 6px}
+.lv .dots i{width:9px;height:9px;border-radius:50%;background:var(--lamp)}
+.lv.on{border-color:var(--g)}.lv.on .dots i{background:var(--g)}
+.lv:hover{background:#333940}
+.opts{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:20px 0}
+.opts label{display:flex;align-items:center;gap:8px;font-size:16px;min-height:44px}
+.opts input[type=checkbox]{width:22px;height:22px;accent-color:var(--g)}
+.opts select{font:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:1px solid #444b53;background:var(--box2);color:#eef0f2;min-height:44px}
+.go{background:var(--g);color:#fff;font-size:20px;font-weight:700;border-radius:14px;padding:12px 28px;min-height:52px}
+.go:hover{filter:brightness(1.08)}
+details.custom{margin-top:22px;border-top:1px solid #343a41;padding-top:16px}
+details.custom summary{cursor:pointer;font-weight:700;min-height:32px}
+.crow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.crow input{flex:1 1 220px;font-size:18px;padding:10px 14px;border-radius:12px;border:1px solid #444b53;background:#111417;color:#fff;min-height:48px;letter-spacing:2px}
+.crow button{background:#eef0f2;color:#16181b;border-radius:12px;padding:10px 18px;font-weight:700;min-height:48px}
+.cmsg{font-size:14px;color:#a9b0b7;margin:8px 0 0;min-height:1.5em}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;font-size:14px;color:#c4c9ce}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:16px;height:16px;border-radius:5px;display:block}
+</style>
+<section id="start" class="house">
+  <h2>몇 칸짜리 수식에 도전할까요?</h2>
+  <p class="note">칸이 많을수록 수식이 길어지고 어려워집니다.</p>
+  <div class="lvs" id="lvs"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="optPow"> 거듭제곱(^) 넣기</label>
+    <label><input type="checkbox" id="optStrict"> 맞는 등식만 제출하기</label>
+    <label>도전 횟수 <select id="optTries"><option>5</option><option selected>6</option><option>8</option></select></label>
+    <button class="go" id="goBtn">시작하기</button>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--g)"></i>초록: 자리까지 맞아요</span>
+    <span><i style="background:var(--y)"></i>노랑: 수식에 있지만 자리가 달라요</span>
+    <span><i style="background:var(--r)"></i>빨강: 수식에 없어요</span>
+  </div>
+  <details class="custom">
+    <summary>선생님이 문제 직접 내기</summary>
+    <p class="cmsg" style="margin-top:8px">맞는 등식을 입력하면 그 길이로 문제가 만들어집니다. 곱하기는 * 또는 ×, 나누기는 / 또는 ÷로 써도 돼요.</p>
+    <div class="crow">
+      <input id="cIn" type="password" autocomplete="off" placeholder="예: 12×3=36" aria-label="직접 낼 수식">
+      <button id="cShow" type="button">보기</button>
+      <button id="cGo" type="button">이 문제로 시작</button>
+    </div>
+    <p class="cmsg" id="cMsg"></p>
+  </details>
+</section>
+
+<style>
+#game[hidden],#start[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.chip{background:var(--box2);color:#eef0f2;border-radius:999px;padding:6px 14px;font-size:14px}
+.bar .sp{flex:1}
+.tbtn{background:transparent;color:#c9ced3;border:1px solid #444b53;border-radius:10px;padding:8px 14px;font-size:15px;min-height:44px}
+.tbtn:hover{background:#2a2f35}
+.board{display:grid;gap:clamp(4px,1vw,8px);justify-content:center}
+.row{display:grid;gap:clamp(4px,1vw,8px);grid-template-columns:repeat(var(--n),minmax(0,var(--cs)))}
+.row.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.cell{aspect-ratio:1;border-radius:22%;background:var(--lamp);display:grid;place-items:center;font-size:calc(var(--cs) * .56);line-height:1;color:#fff;box-shadow:inset 0 -3px 0 #0004,inset 0 2px 0 #ffffff10;transition:background .2s}
+.cell.fill{background:#4a515a;animation:pop .12s}
+.cell.g{background:var(--g);box-shadow:0 0 18px -4px var(--g),inset 0 -3px 0 #0003}
+.cell.y{background:var(--y);color:#1d1600;box-shadow:0 0 18px -4px var(--y),inset 0 -3px 0 #0002}
+.cell.r{background:var(--r);box-shadow:0 0 14px -6px var(--r),inset 0 -3px 0 #0003}
+.cell.flip{animation:flip .45s both}
+@keyframes pop{50%{transform:scale(1.08)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.msg{min-height:30px;text-align:center;margin:14px 0 4px;font-size:18px;font-weight:700}
+.end{display:none;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.end.on{display:flex}
+.end .go{font-size:18px}
+.end .alt{background:#eef0f2;color:#16181b}
+</style>
+<section id="game" class="house" hidden>
+  <div class="bar">
+    <span class="chip" id="info"></span><span class="chip" id="left"></span>
+    <span class="sp"></span>
+    <button class="tbtn" id="giveBtn">정답 보기</button>
+    <button class="tbtn" id="newBtn">새 문제</button>
+    <button class="tbtn" id="backBtn">단계 바꾸기</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <div class="end" id="end"><button class="go" id="againBtn">같은 단계 새 문제</button><button class="go alt" id="back2">단계 바꾸기</button></div>
+</section>
+
+<style>
+.keys{margin-top:16px;display:grid;gap:8px}
+.krow{display:flex;gap:6px;justify-content:center}
+.key{flex:1 1 0;max-width:64px;min-height:54px;border-radius:12px;background:light-dark(#e4e7eb,#2c3137);color:var(--ink);font-size:26px;box-shadow:inset 0 -3px 0 #0002}
+.key.wide{max-width:130px;flex:1.8 1 0;font-family:"Noto Sans KR",sans-serif;font-size:17px;font-weight:700}
+.key.g{background:var(--g);color:#fff}.key.y{background:var(--y);color:#1d1600}.key.r{background:var(--r);color:#fff;opacity:.75}
+.key:disabled{opacity:.3;cursor:default}
+.key:active{transform:translateY(1px)}
+.help{color:var(--sub);font-size:14px;margin-top:18px;line-height:1.7}
+@media(max-width:600px){h1{font-size:32px}.krow{gap:4px}.key{font-size:22px;min-height:50px}.key.wide{font-size:15px}.bar .sp{display:none}}
+</style>
+<div id="keys" class="keys" hidden></div>
+<p class="help" id="help" hidden>규칙: 칸에 숫자와 기호를 넣고 확인을 누르면 색으로 힌트가 나옵니다. 칸을 다 채우지 않거나 계산이 맞지 않아도 확인할 수 있어요(시작 화면에서 '맞는 등식만 제출하기'를 켜면 엄격하게 바뀝니다). 정답 수식은 등호(=)가 하나이고, 계산은 곱셈·나눗셈 먼저 합니다(거듭제곱은 그보다 먼저). 0으로 시작하는 두 자리 수(05 같은)는 쓸 수 없어요. 컴퓨터 키보드로도 입력할 수 있습니다: * 는 ×, / 는 ÷, Enter 확인, Backspace 지우기.</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LEVELS=[[5,'쉬움'],[6,'조금 쉬움'],[7,'보통'],[9,'어려움'],[11,'도전'],[13,'최강']];
+const OPS='+-×÷^';
+const st={n:7,pow:false,strict:false,tries:6,ans:'',rows:[],cur:'',done:false,t0:0,tm:null,keyst:{},custom:false};
+try{const s=JSON.parse(localStorage.getItem('eqsig')||'{}');if(s.n)st.n=s.n;st.pow=!!s.pow;st.strict=!!s.strict;if(s.tries)st.tries=s.tries}catch(e){}
+$('optPow').checked=st.pow;$('optStrict').checked=st.strict;$('optTries').value=String(st.tries);
+function save(){try{localStorage.setItem('eqsig',JSON.stringify({n:st.n,pow:st.pow,strict:st.strict,tries:st.tries}))}catch(e){}}
+
+function drawLv(){
+  $('lvs').innerHTML=LEVELS.map(([n,t])=>`<button class="lv${n===st.n?' on':''}" data-n="${n}"><b>${n}칸</b><div class="dots">${'<i></i>'.repeat(n)}</div><span>${t}</span></button>`).join('');
+}
+drawLv();
+$('lvs').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;st.n=+b.dataset.n;drawLv()});
+
+/* ---- 분수 계산기 ---- */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const F=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d);return{n:n/g,d:d/g}};
+const big=f=>Math.abs(f.n)>1e12||f.d>1e12;
+function parse(s,strict){
+  // strict: 문제 만들 때 — 나눗셈은 나누어떨어져야 하고 거듭제곱 지수는 2~3
+  const tk=[];let i=0;
+  while(i<s.length){const c=s[i];
+    if(c>='0'&&c<='9'){let j=i;while(j<s.length&&s[j]>='0'&&s[j]<='9')j++;const num=s.slice(i,j);if(num.length>1&&num[0]==='0')return null;tk.push(+num);i=j}
+    else if(OPS.includes(c)){tk.push(c);i++}else return null}
+  let p=0;
+  const num=()=>{const v=tk[p];if(typeof v!=='number')throw 0;p++;return F(v)};
+  const pw=()=>{const b=num();if(tk[p]==='^'){p++;const e=pw();if(e.d!==1||e.n<0||e.n>20)throw 0;if(strict&&(e.n<2||e.n>3||b.n>12||b.n<2))throw 0;let r=F(1);for(let k=0;k<e.n;k++){r=F(r.n*b.n,r.d*b.d);if(big(r))throw 0}return r}return b};
+  const term=()=>{let a=pw();while(tk[p]==='×'||tk[p]==='÷'){const o=tk[p++];const b=pw();
+      if(strict&&(b.n<=1||a.n<=1||(o==='÷'&&a.n===b.n&&a.d===b.d)))throw 0;
+      if(o==='×')a=F(a.n*b.n,a.d*b.d);else{if(b.n===0)throw 0;a=F(a.n*b.d,a.d*b.n);if(strict&&a.d!==1)throw 0}
+      if(big(a))throw 0}return a};
+  const expr=()=>{let a=term();while(tk[p]==='+'||tk[p]==='-'){const o=tk[p++];const b=term();
+      if(strict&&b.n===0)throw 0;
+      a=o==='+'?F(a.n*b.d+b.n*a.d,a.d*b.d):F(a.n*b.d-b.n*a.d,a.d*b.d)}return a};
+  try{const v=expr();if(p!==tk.length)return null;return v}catch(e){return null}
+}
+function norm(s){return s.replace(/\s/g,'').replace(/[*xX]/g,'×').replace(/[\/:]/g,'÷').replace(/\*\*/g,'^')}
+function check(s){
+  if((s.match(/=/g)||[]).length!==1)return '등호(=)는 하나만 있어야 해요';
+  const [L,R]=s.split('=');
+  if(!L||!R)return '등호 양쪽에 식이 있어야 해요';
+  if(![...L+R].some(c=>OPS.includes(c)))return '계산 기호가 하나는 있어야 해요';
+  const a=parse(L),b=parse(R);
+  if(!a||!b)return '식을 읽을 수 없어요 (기호 연속, 05 같은 수 확인)';
+  if(a.n!==b.n||a.d!==b.d)return '양쪽 값이 같지 않아요';
+  return '';
+}
+
+/* ---- 문제 만들기 ---- */
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function makeEq(n,pow){
+  const ops=pow?['+','-','×','÷','^','×','÷']:['+','-','×','÷'];
+  const found=new Set();
+  for(let t=0;t<60000&&found.size<300;t++){
+    const r=rnd(1,Math.min(3,n-4));const L=n-1-r;
+    let s='',rem=L,ok=true;
+    while(true){
+      const maxd=Math.min(3,rem);let d=rnd(1,maxd);
+      if(rem-d===1)d=rem===2?1:d+(d<maxd?1:-1);
+      if(d<1||d>rem){ok=false;break}
+      s+=String(rnd(d===1?1:10**(d-1),10**d-1));rem-=d;if(rem===0)break;
+      if(rem<2){ok=false;break}
+      s+=ops[rnd(0,ops.length-1)];rem--;
+    }
+    if(!ok||!/[+\-×÷^]/.test(s))continue;
+    const v=parse(s,true);if(!v||v.d!==1||v.n<0)continue;
+    const eq=s+'='+v.n;if(eq.length===n)found.add(eq);
+  }
+  let pool=[...found];if(!pool.length)return null;
+  const pick=f=>{const q=pool.filter(f);if(q.length)pool=q};
+  if(pow&&Math.random()<.6)pick(e=>e.includes('^'));
+  else if(Math.random()<.65)pick(e=>/[×÷]/.test(e));
+  const big3=e=>(e.match(/\d{3,}/g)||[]).length;
+  const m=Math.min(...pool.map(big3));pick(e=>big3(e)<=m+(Math.random()<.3?1:0));
+  return pool[rnd(0,pool.length-1)];
+}
+/* ---- 게임 ---- */
+function score(g,a){
+  const res=Array(g.length).fill('r'),cnt={};
+  for(let i=0;i<a.length;i++){if(g[i]===' ')res[i]='';else if(g[i]===a[i])res[i]='g';else cnt[a[i]]=(cnt[a[i]]||0)+1}
+  for(let i=0;i<g.length;i++){if(res[i]==='r'&&cnt[g[i]]){res[i]='y';cnt[g[i]]--}}
+  return res;
+}
+function start(ans,custom){
+  st.ans=ans;st.n=ans.length;st.rows=[];st.cur='';st.done=false;st.keyst={};st.custom=custom;
+  if(ans.includes('^'))st.powNow=true;else st.powNow=st.pow;
+  $('start').hidden=true;$('game').hidden=false;$('keys').hidden=false;$('help').hidden=false;$('clock').hidden=false;
+  $('sub').textContent=custom?'선생님이 낸 문제':`${st.n}칸 수식을 맞혀 보세요`;
+  $('info').textContent=`${st.n}칸`+(st.powNow?' · 거듭제곱 포함':'');
+  $('end').classList.remove('on');$('msg').textContent='';
+  clearInterval(st.tm);st.t0=Date.now();$('time').textContent='00:00';
+  st.tm=setInterval(tick,1000);
+  drawBoard();drawKeys();
+}
+function tick(){const s=Math.floor((Date.now()-st.t0)/1000);$('time').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function drawBoard(flipRow){
+  const b=$('board');const cs=`min(64px, calc((min(100vw, 760px) - 90px) / ${st.n} - 6px))`;
+  b.style.setProperty('--n',st.n);b.style.setProperty('--cs',cs);
+  let h='';
+  for(let r=0;r<st.tries;r++){
+    const row=st.rows[r];h+=`<div class="row" data-r="${r}">`;
+    for(let c=0;c<st.n;c++){
+      if(row){const fl=r===flipRow?` flip" style="animation-delay:${c*90}ms`:'';h+=`<div class="cell ${row.res[c]}${fl}">${row.g[c]}</div>`}
+      else if(r===st.rows.length&&!st.done){const ch=st.cur[c]||'';h+=`<div class="cell${ch?' fill':''}">${ch}</div>`}
+      else h+='<div class="cell"></div>';
+    }
+    h+='</div>';
+  }
+  b.innerHTML=h;
+  $('left').textContent=`남은 기회 ${st.tries-st.rows.length}번`;
+}
+const KROWS=[['1','2','3','4','5','6','7','8','9','0'],['+','-','×','÷','^','='],['DEL','ENT']];
+function drawKeys(){
+  $('keys').innerHTML=KROWS.map(r=>'<div class="krow">'+r.map(k=>{
+    if(k==='DEL')return '<button class="key wide" data-k="DEL">지우기</button>';
+    if(k==='ENT')return '<button class="key wide" data-k="ENT">확인</button>';
+    const dis=k==='^'&&!st.powNow?' disabled':'';
+    return `<button class="key ${st.keyst[k]||''}" data-k="${k}"${dis} aria-label="${k}">${k}</button>`}).join('')+'</div>').join('');
+}
+function say(t,bad){$('msg').textContent=t;$('msg').style.color=bad?'var(--r)':'inherit'}
+function press(k){
+  if(st.done||$('game').hidden)return;
+  if(k==='DEL'){st.cur=st.cur.slice(0,-1);say('');drawBoard();return}
+  if(k==='ENT'){submit();return}
+  if(k==='^'&&!st.powNow)return;
+  if(st.cur.length>=st.n)return;
+  st.cur+=k;say('');drawBoard();
+}
+function submit(){
+  if(!st.cur.length){bad('한 칸 이상 입력해 주세요');return}
+  if(st.strict){
+    if(st.cur.length<st.n){bad(`${st.n}칸을 모두 채워야 해요`);return}
+    const err=check(st.cur);if(err){bad(err);return}
+  }
+  const g=st.cur.padEnd(st.n,' ');
+  const res=score(g,st.ans);st.rows.push({g,res});st.cur='';
+  const rank={r:1,y:2,g:3};
+  [...g].forEach((ch,i)=>{if(ch===' ')return;const o=st.keyst[ch];if(!o||rank[res[i]]>rank[o])st.keyst[ch]=res[i]});
+  const win=g===st.ans,lose=!win&&st.rows.length>=st.tries;
+  if(win||lose){st.done=true;clearInterval(st.tm)}
+  drawBoard(st.rows.length-1);
+  setTimeout(()=>{drawKeys();
+    if(win)finish(`정답! ${st.rows.length}번 만에 ${$('time').textContent} 걸려 맞혔어요.`);
+    else if(lose)finish(`아쉬워요. 정답은 ${st.ans} 입니다.`,true);
+  },st.n*90+450);
+}
+function bad(t){say(t,true);const row=$('board').querySelector(`[data-r="${st.rows.length}"]`);if(row){row.classList.remove('shake');void row.offsetWidth;row.classList.add('shake')}}
+function finish(t,isBad){say(t,isBad);$('end').classList.add('on');$('againBtn').textContent=st.custom?'같은 칸 수로 새 문제':'같은 단계 새 문제'}
+
+function newGame(){
+  const eq=makeEq(st.n,st.pow);
+  if(!eq){alertMsg('문제를 만들지 못했어요. 다시 눌러 주세요.');return}
+  start(eq,false);
+}
+function alertMsg(t){$('cMsg').textContent=t}
+function toStart(){clearInterval(st.tm);$('game').hidden=true;$('keys').hidden=true;$('help').hidden=true;$('clock').hidden=true;$('start').hidden=false;$('sub').textContent='칸 수를 고르고 시작해요';drawLv()}
+
+$('goBtn').addEventListener('click',()=>{st.pow=$('optPow').checked;st.strict=$('optStrict').checked;st.tries=+$('optTries').value;save();newGame()});
+$('newBtn').addEventListener('click',newGame);
+$('againBtn').addEventListener('click',newGame);
+$('backBtn').addEventListener('click',toStart);
+$('back2').addEventListener('click',toStart);
+$('giveBtn').addEventListener('click',()=>{if(st.done)return;st.done=true;clearInterval(st.tm);drawBoard();finish(`정답은 ${st.ans} 입니다.`,true)});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('.key');if(b&&!b.disabled){press(b.dataset.k);b.blur()}});
+$('cShow').addEventListener('click',()=>{const i=$('cIn');const sh=i.type==='password';i.type=sh?'text':'password';$('cShow').textContent=sh?'숨기기':'보기'});
+$('cGo').addEventListener('click',()=>{
+  const s=norm($('cIn').value);
+  if(s.length<5||s.length>15){alertMsg('5칸에서 15칸 사이로 입력해 주세요');return}
+  const err=check(s);if(err){alertMsg(err);return}
+  st.strict=$('optStrict').checked;st.tries=+$('optTries').value;$('cIn').value='';alertMsg('');start(s,true);
+});
+document.addEventListener('keydown',e=>{
+  if($('game').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+  let k=e.key;
+  if(k==='Enter'){k='ENT';e.preventDefault()}else if(k==='Backspace'){k='DEL';e.preventDefault()}
+  else if(k==='*'||k==='x'||k==='X')k='×';else if(k==='/'){k='÷';e.preventDefault()}
+  if(k==='ENT'||k==='DEL'||/^[0-9+\-×÷^=]$/.test(k))press(k);
+});
+}
+</script>
+</body>
